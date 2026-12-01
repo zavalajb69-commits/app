@@ -36,3 +36,20 @@ Define `PUBLIC_URL` con la dirección final para que los QR apunten al dominio c
 
 Fotos reales de los arreglos, pasarela de pago real, zonas de cobertura por código postal, avisos por WhatsApp o SMS
 al cliente y control de inventario.
+
+## Fotos
+
+Cada arreglo muestra, en este orden: la foto que suba la florería desde `/admin` → una foto de referencia → su ilustración.
+Las fotos de referencia en `public/fotos/` son de dominio público (CC0 o marca de dominio público), obtenidas con
+[Openverse](https://openverse.org). No muestran los arreglos reales de la florería: conviene reemplazarlas por fotos propias.
+
+| Arreglo | Fuente | Licencia |
+|---|---|---|
+| Docena de rosas rojas | [WordPress Photo Directory](https://wordpress.org/photos/photo/3976af714f/) | CC0 1.0 |
+| Caja de 24 rosas | [StockSnap](https://stocksnap.io/photo/box-pink-GIWDYUAVTC) | CC0 1.0 |
+| Ramo de girasoles | [Flickr](https://www.flickr.com/photos/41284017@N08/8425085741) | Dominio público |
+| Tulipanes en florero | [rawpixel](https://www.rawpixel.com/image/5907212/photo-image-background-flower-public-domain) | CC0 1.0 |
+| Arreglo mixto primavera | [rawpixel](https://www.rawpixel.com/image/6037127/photo-image-background-flower-public-domain) | CC0 1.0 |
+| Orquídea en maceta | [WordPress Photo Directory](https://wordpress.org/photos/photo/9746abb8cb/) | CC0 1.0 |
+| Rosas con globo y chocolates | [StockSnap](https://stocksnap.io/photo/box-red-KTXVUK1OWR) | CC0 1.0 |
+| Arreglo de condolencias | [rawpixel](https://www.rawpixel.com/image/5965535/bouquet-roses-and-white-lilies) | CC0 1.0 |

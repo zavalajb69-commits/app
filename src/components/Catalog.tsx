@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import ProductImage from "./ProductImage";
 import { OCCASIONS, PRODUCTS, type Occasion } from "@/lib/catalog";
 import { fmtMoney } from "@/lib/util";
 
-export default function Catalog() {
+export default function Catalog({ photos }: { photos: Record<string, number> }) {
   const [occasion, setOccasion] = useState<Occasion | null>(null);
   const items = occasion ? PRODUCTS.filter((p) => p.occasions.includes(occasion)) : PRODUCTS;
 
@@ -35,10 +36,8 @@ export default function Catalog() {
               href={`/pedir?producto=${p.id}`}
               className="group flex h-full flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm transition hover:border-rose-400 hover:shadow-md dark:border-stone-800 dark:bg-stone-900"
             >
-              <div className={`relative grid aspect-square place-items-center bg-gradient-to-br ${p.gradient}`}>
-                <span aria-hidden className="text-6xl transition group-hover:scale-110 sm:text-7xl">
-                  {p.emoji}
-                </span>
+              <div className={`relative aspect-square overflow-hidden bg-gradient-to-br ${p.gradient}`}>
+                <ProductImage product={p} version={photos[p.id]} className="transition duration-300 group-hover:scale-105" />
                 {p.bestseller && <span className="pill absolute left-2 top-2 bg-white/90 text-rose-700 dark:bg-stone-900/90">Más pedido</span>}
               </div>
               <div className="flex flex-1 flex-col gap-1 p-3">

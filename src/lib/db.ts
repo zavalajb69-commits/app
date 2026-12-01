@@ -47,6 +47,13 @@ CREATE TABLE IF NOT EXISTS orders (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS orders_deliver_idx ON orders(status, deliver_by);
+-- Fotos reales de los arreglos, subidas desde el panel (Render gratis no tiene disco persistente).
+CREATE TABLE IF NOT EXISTS product_photos (
+  product_id TEXT PRIMARY KEY,
+  mime TEXT NOT NULL,
+  data BYTEA NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL

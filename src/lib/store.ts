@@ -101,3 +101,14 @@ export async function listOrders(filter: "active" | "all") {
   const { rows } = await db.query<OrderRow>(`SELECT * FROM orders ${where} ORDER BY ${order} LIMIT 200`);
   return rows;
 }
+
+// Versión (timestamp) de la foto de cada arreglo; sirve para refrescar la caché al reemplazarla.
+export type PhotoVersions = Record<string, number>;
+
+export async function getPhotoVersions(): Promise<PhotoVersions> {
+  const db = await getDb();
+  const { rows } = await db.query<{ product_id: string; v: number }>(
+    "SELECT product_id, (extract(epoch from updated_at) * 1000)::float8 AS v FROM product_photos",
+  );
+  return Object.fromEntries(rows.map((r) => [r.product_id, Math.round(Number(r.v))]));
+}

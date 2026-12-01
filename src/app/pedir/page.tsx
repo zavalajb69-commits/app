@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import OrderForm from "@/components/OrderForm";
 import { getProduct } from "@/lib/catalog";
-import { deliverySlots, getSettings } from "@/lib/store";
+import { deliverySlots, getPhotoVersions, getSettings } from "@/lib/store";
 import { fmtTime } from "@/lib/util";
 
 export const metadata = { title: "Hacer pedido" };
@@ -11,7 +11,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
   const { producto } = await searchParams;
   const product = getProduct(producto ?? "");
   if (!product) redirect("/#catalogo");
-  const settings = await getSettings();
+  const [settings, photos] = await Promise.all([getSettings(), getPhotoVersions()]);
   return (
     <>
       <h1 className="mb-6 text-2xl font-bold">Tu pedido</h1>
@@ -20,6 +20,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
         slots={deliverySlots()}
         expressFeeCents={settings.expressFeeCents}
         deliveryFeeCents={settings.deliveryFeeCents}
+        photoVersion={photos[product.id]}
         expressBy={fmtTime(new Date(Date.now() + settings.expressMinutes * 60_000))}
       />
     </>

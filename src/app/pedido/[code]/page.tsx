@@ -1,11 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import ProductImage from "@/components/ProductImage";
 import CopyButton from "@/components/CopyButton";
 import StatusSteps from "@/components/StatusSteps";
 import { getProduct } from "@/lib/catalog";
 import { getOrigin, qrDataUrl } from "@/lib/qr";
-import { getOrder } from "@/lib/store";
+import { getOrder, getPhotoVersions } from "@/lib/store";
 import { fmtDateTime, fmtMoney, prettyCode, shortName, statusLabel } from "@/lib/util";
 
 export const metadata = { title: "Mi pedido", robots: { index: false } };
@@ -24,6 +25,7 @@ export default async function Page({
   if (!o) notFound();
 
   const product = getProduct(o.product_id);
+  const photos = await getPhotoVersions();
   const url = `${await getOrigin()}/pedido/${o.code}`;
   const qr = await qrDataUrl(url, 280);
   const share = `Mi pedido de flores ${prettyCode(o.code)} (${o.product_name}). Síguelo aquí: ${url}`;
@@ -48,8 +50,8 @@ export default async function Page({
         <StatusSteps status={o.status} />
 
         <div className="flex items-center gap-3 rounded-xl bg-stone-100 p-3 dark:bg-stone-800">
-          <span className={`grid size-14 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-3xl ${product?.gradient ?? ""}`} aria-hidden>
-            {product?.emoji ?? "💐"}
+          <span className={`grid size-20 shrink-0 place-items-center overflow-hidden rounded-xl bg-gradient-to-br text-3xl ${product?.gradient ?? ""}`}>
+            {product ? <ProductImage product={product} version={photos[product.id]} artPadding="p-1" /> : <span aria-hidden>💐</span>}
           </span>
           <div>
             <p className="font-semibold">{o.product_name}</p>

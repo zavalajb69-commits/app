@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { createOrder } from "@/app/actions";
+import ProductImage from "./ProductImage";
 import type { Product } from "@/lib/catalog";
 import { fmtMoney } from "@/lib/util";
 
@@ -16,12 +17,14 @@ export default function OrderForm({
   expressFeeCents,
   deliveryFeeCents,
   expressBy,
+  photoVersion,
 }: {
   product: Product;
   slots: Slot[];
   expressFeeCents: number;
   deliveryFeeCents: number;
   expressBy: string;
+  photoVersion?: number;
 }) {
   const [state, action, pending] = useActionState(createOrder, undefined);
   const [when, setWhen] = useState("express");
@@ -160,8 +163,8 @@ export default function OrderForm({
 
       <aside className="card space-y-4 lg:sticky lg:top-20">
         <div className="flex items-center gap-3">
-          <span className={`grid size-16 shrink-0 place-items-center rounded-xl bg-gradient-to-br text-4xl ${product.gradient}`} aria-hidden>
-            {product.emoji}
+          <span className={`size-20 shrink-0 overflow-hidden rounded-xl bg-gradient-to-br ${product.gradient}`}>
+            <ProductImage product={product} version={photoVersion} artPadding="p-1" />
           </span>
           <div className="min-w-0">
             <p className="font-semibold leading-tight">{product.name}</p>

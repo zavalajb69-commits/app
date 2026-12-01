@@ -2,13 +2,13 @@ import Image from "next/image";
 import Link from "next/link";
 import Catalog from "@/components/Catalog";
 import { getOrigin, qrDataUrl } from "@/lib/qr";
-import { getSettings } from "@/lib/store";
+import { getPhotoVersions, getSettings } from "@/lib/store";
 import { fmtMoney, fmtTime } from "@/lib/util";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const [settings, origin] = await Promise.all([getSettings(), getOrigin()]);
+  const [settings, origin, photos] = await Promise.all([getSettings(), getOrigin(), getPhotoVersions()]);
   const qr = await qrDataUrl(origin, 240);
   const expressBy = new Date(Date.now() + settings.expressMinutes * 60_000);
 
@@ -23,7 +23,7 @@ export default async function Home() {
           Llegamos hoy, a cualquier hora.
         </h1>
         <p className="mt-3 max-w-xl text-lg text-rose-50">
-          Pide en 2 minutos, sin crear cuenta. Si pides ahora, tus flores llegan <strong>antes de las {fmtTime(expressBy)}</strong>.
+          Pide en 2 minutos, sin crear cuenta. Si pides ahora, tus flores llegan <strong>antes de las {fmtTime(expressBy)}</strong>
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <a href="#catalogo" className="btn bg-white text-rose-700 hover:bg-rose-50">
@@ -42,7 +42,7 @@ export default async function Home() {
             Entrega exprés {fmtMoney(settings.expressFeeCents)} · programada {fmtMoney(settings.deliveryFeeCents)}
           </p>
         </div>
-        <Catalog />
+        <Catalog photos={photos} />
       </section>
 
       <section className="grid gap-4 sm:grid-cols-3">

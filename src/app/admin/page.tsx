@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import PhotoUploader from "@/components/PhotoUploader";
+import ProductImage from "@/components/ProductImage";
 import SettingsForm from "@/components/SettingsForm";
+import { PRODUCTS } from "@/lib/catalog";
 import { updateOrderStatus } from "../actions";
 import { requireUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
-import { getSettings, listOrders } from "@/lib/store";
+import { getPhotoVersions, getSettings, listOrders } from "@/lib/store";
 import { fmtDateTime, fmtMoney, prettyCode, STATUSES, statusLabel } from "@/lib/util";
 
 export const metadata = { title: "Pedidos" };
@@ -22,7 +25,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
   const { ver } = await searchParams;
   const filter = ver === "todos" ? "all" : "active";
   const db = await getDb();
-  const [settings, orders, stats] = await Promise.all([
+  const [settings, orders, stats, photos] = await Promise.all([
     getSettings(),
     listOrders(filter),
     db.query<{ today: number; sales: number; active: number; late: number }>(
@@ -32,6 +35,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
               count(*) FILTER (WHERE status NOT IN ('delivered', 'cancelled') AND deliver_by < now())::int AS late
        FROM orders`,
     ),
+    getPhotoVersions(),
   ]);
   const s = stats.rows[0];
 
@@ -120,6 +124,38 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
           })}
         </ul>
       )}
+
+      <div className="card space-y-4">
+        <div>
+          <h2 className="text-lg font-bold">Fotos de los arreglos</h2>
+          <p className="text-sm muted">
+            Toma la foto con el celular, con buena luz y fondo liso, y súbela aquí. Se ve en el catálogo al instante. Mientras no subas
+            la tuya, se muestra una foto de referencia de un banco de imágenes de dominio público: cámbiala por la de tu arreglo real.
+          </p>
+        </div>
+        <ul className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          {PRODUCTS.map((p) => (
+            <li key={p.id} className="space-y-2">
+              <div className={`aspect-square overflow-hidden rounded-xl bg-gradient-to-br ${p.gradient}`}>
+                <ProductImage product={p} version={photos[p.id]} />
+              </div>
+              <p className="text-sm font-medium leading-tight">
+                {p.name}
+                {photos[p.id] ? (
+                  <span className="block text-xs font-normal text-rose-700 dark:text-rose-400">Foto tuya</span>
+                ) : p.photo ? (
+                  <a href={p.photo.url} target="_blank" rel="noopener noreferrer" className="block text-xs font-normal underline muted">
+                    Referencia: {p.photo.source} ({p.photo.license})
+                  </a>
+                ) : (
+                  <span className="block text-xs font-normal muted">Ilustración</span>
+                )}
+              </p>
+              <PhotoUploader productId={p.id} hasPhoto={!!photos[p.id]} />
+            </li>
+          ))}
+        </ul>
+      </div>
 
       <div className="card space-y-4">
         <h2 className="text-lg font-bold">Costos de envío</h2>

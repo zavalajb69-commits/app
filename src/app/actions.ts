@@ -188,3 +188,36 @@ export async function trackOrder(fd: FormData) {
   const code = String(fd.get("code") ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (code) redirect(`/pedido/${code}`);
 }
+
+// ---------- Fotos de los arreglos ----------
+
+const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+
+export async function uploadPhoto(fd: FormData): Promise<FormState> {
+  const user = await getUser();
+  if (!user?.is_admin) return { error: "Solo administradores" };
+  const productId = String(fd.get("productId") ?? "");
+  if (!getProduct(productId)) return { error: "Arreglo no encontrado" };
+  const file = fd.get("photo");
+  if (!(file instanceof File) || file.size === 0) return { error: "Elige una foto" };
+  if (!PHOTO_TYPES.includes(file.type)) return { error: "La foto debe ser JPG, PNG o WebP" };
+  if (file.size > MAX_PHOTO_BYTES) return { error: "La foto pesa más de 5 MB" };
+  const data = Buffer.from(await file.arrayBuffer());
+  const db = await getDb();
+  await db.query(
+    `INSERT INTO product_photos (product_id, mime, data, updated_at) VALUES ($1, $2, $3, now())
+     ON CONFLICT (product_id) DO UPDATE SET mime = EXCLUDED.mime, data = EXCLUDED.data, updated_at = now()`,
+    [productId, file.type, data],
+  );
+  revalidatePath("/", "layout");
+  return { ok: "Foto guardada" };
+}
+
+export async function deletePhoto(fd: FormData) {
+  const user = await getUser();
+  if (!user?.is_admin) return;
+  const db = await getDb();
+  await db.query("DELETE FROM product_photos WHERE product_id = $1", [String(fd.get("productId") ?? "")]);
+  revalidatePath("/", "layout");
+}
