@@ -18,6 +18,7 @@ export default function OrderForm({
   deliveryFeeCents,
   expressBy,
   photoVersion,
+  base = "",
 }: {
   product: Product;
   slots: Slot[];
@@ -25,6 +26,7 @@ export default function OrderForm({
   deliveryFeeCents: number;
   expressBy: string;
   photoVersion?: number;
+  base?: string;
 }) {
   const [state, action, pending] = useActionState(createOrder, undefined);
   const [when, setWhen] = useState("express");
@@ -35,6 +37,7 @@ export default function OrderForm({
     <form action={action} className="mx-auto grid max-w-3xl gap-5 lg:max-w-5xl lg:grid-cols-[1fr_320px] lg:items-start">
       <input type="hidden" name="productId" value={product.id} />
       <input type="hidden" name="when" value={when} />
+      <input type="hidden" name="base" value={base} />
 
       <div className="space-y-5">
         <section className="card space-y-3">
@@ -44,7 +47,7 @@ export default function OrderForm({
             onClick={() => setWhen("express")}
             aria-pressed={when === "express"}
             className={`flex w-full items-center gap-3 rounded-xl border-2 p-4 text-left transition ${
-              when === "express" ? "border-rose-600 bg-rose-50 dark:bg-rose-950" : "border-stone-200 dark:border-stone-800"
+              when === "express" ? "border-brand-600 bg-brand-50 dark:bg-brand-950" : "border-stone-200 dark:border-stone-800"
             }`}
           >
             <span aria-hidden className="text-2xl">⚡</span>
@@ -56,7 +59,7 @@ export default function OrderForm({
           </button>
           <div
             className={`rounded-xl border-2 p-4 transition ${
-              when !== "express" ? "border-rose-600 bg-rose-50 dark:bg-rose-950" : "border-stone-200 dark:border-stone-800"
+              when !== "express" ? "border-brand-600 bg-brand-50 dark:bg-brand-950" : "border-stone-200 dark:border-stone-800"
             }`}
           >
             <label htmlFor="slot" className="flex items-center gap-3">
@@ -140,7 +143,7 @@ export default function OrderForm({
             onChange={(e) => setMessage(e.target.value)}
           />
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" name="anonymous" className="size-4 accent-rose-600" />
+            <input type="checkbox" name="anonymous" className="size-4 accent-brand-600" />
             Enviar de forma anónima (no ponemos tu nombre en la tarjeta)
           </label>
         </section>
@@ -168,7 +171,7 @@ export default function OrderForm({
           </span>
           <div className="min-w-0">
             <p className="font-semibold leading-tight">{product.name}</p>
-            <Link href="/#catalogo" className="text-sm text-rose-700 underline dark:text-rose-400">
+            <Link href={base ? `${base}#catalogo` : "/#catalogo"} className="text-sm text-brand-700 underline dark:text-brand-400">
               Cambiar arreglo
             </Link>
           </div>

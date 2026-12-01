@@ -14,7 +14,7 @@ export default async function Home() {
 
   return (
     <div className="space-y-12">
-      <section className="overflow-hidden rounded-3xl bg-gradient-to-br from-rose-600 to-pink-500 p-6 text-white sm:p-10">
+      <section className="overflow-hidden rounded-3xl bg-gradient-to-br from-brand-600 to-brand-400 p-6 text-white sm:p-10">
         <span className="inline-flex items-center gap-2 rounded-full bg-white/20 px-3 py-1 text-xs font-semibold">
           <span className="size-2 animate-pulse rounded-full bg-lime-300" /> Abierto ahora · 24 horas
         </span>
@@ -22,11 +22,11 @@ export default async function Home() {
           ¿Se te olvidó? <br />
           Llegamos hoy, a cualquier hora.
         </h1>
-        <p className="mt-3 max-w-xl text-lg text-rose-50">
+        <p className="mt-3 max-w-xl text-lg text-brand-50">
           Pide en 2 minutos, sin crear cuenta. Si pides ahora, tus flores llegan <strong>antes de las {fmtTime(expressBy)}</strong>
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <a href="#catalogo" className="btn bg-white text-rose-700 hover:bg-rose-50">
+          <a href="#catalogo" className="btn bg-white text-brand-700 hover:bg-brand-50">
             Ver arreglos
           </a>
           <Link href="/rastrear" className="btn border border-white/50 bg-transparent hover:bg-white/10">
@@ -52,7 +52,7 @@ export default async function Home() {
           ["3", "Sigue tu pedido", "Te damos un QR y un enlace para ver cuándo sale y cuándo se entrega."],
         ].map(([n, t, d]) => (
           <div key={n} className="card">
-            <span className="grid size-8 place-items-center rounded-full bg-rose-600 text-sm font-bold text-white">{n}</span>
+            <span className="grid size-8 place-items-center rounded-full bg-brand-600 text-sm font-bold text-white">{n}</span>
             <h3 className="mt-3 font-semibold">{t}</h3>
             <p className="text-sm muted">{d}</p>
           </div>

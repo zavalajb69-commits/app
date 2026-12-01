@@ -11,7 +11,7 @@ export default function StatusSteps({ status }: { status: string }) {
         <li key={s.key} className="space-y-1.5">
           <span
             className={`mx-auto grid size-8 place-items-center rounded-full font-bold ${
-              i <= idx ? "bg-rose-600 text-white" : "bg-stone-200 text-stone-500 dark:bg-stone-800"
+              i <= idx ? "bg-brand-600 text-white" : "bg-stone-200 text-stone-500 dark:bg-stone-800"
             }`}
           >
             {i < idx || status === "delivered" ? "✓" : i + 1}

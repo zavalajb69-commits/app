@@ -8,7 +8,7 @@ import { getDb } from "@/lib/db";
 import { createSession, destroySession, getUser } from "@/lib/auth";
 import { getProduct } from "@/lib/catalog";
 import { newOrderCode } from "@/lib/codes";
-import { deliverySlots, getSettings, saveSettings as persistSettings, SLOT_MS } from "@/lib/store";
+import { deliverySlots, getSettings, saveBrandColor, saveSettings as persistSettings, SLOT_MS } from "@/lib/store";
 import { fmtTime, onlyDigits, STATUSES } from "@/lib/util";
 
 export type FormState = { error?: string; ok?: string } | undefined;
@@ -143,7 +143,8 @@ export async function createOrder(_: FormState, fd: FormData): Promise<FormState
     ],
   );
   revalidatePath("/admin");
-  redirect(`/pedido/${code}?nuevo=1`);
+  const base = fd.get("base") === "/embed" ? "/embed" : "";
+  redirect(`${base}/pedido/${code}?nuevo=1`);
 }
 
 const STATUS_KEYS = [...STATUSES.map((s) => s.key), "cancelled"] as string[];
@@ -220,4 +221,16 @@ export async function deletePhoto(fd: FormData) {
   const db = await getDb();
   await db.query("DELETE FROM product_photos WHERE product_id = $1", [String(fd.get("productId") ?? "")]);
   revalidatePath("/", "layout");
+}
+
+// ---------- Marca ----------
+
+export async function saveBrand(_: FormState, fd: FormData): Promise<FormState> {
+  const user = await getUser();
+  if (!user?.is_admin) return { error: "Solo administradores" };
+  const color = String(fd.get("brandColor") ?? "");
+  if (!/^#[0-9a-f]{6}$/i.test(color)) return { error: "Color no válido" };
+  await saveBrandColor(color);
+  revalidatePath("/", "layout");
+  return { ok: "Color guardado" };
 }

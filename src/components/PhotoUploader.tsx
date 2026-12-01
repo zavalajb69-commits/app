@@ -70,7 +70,7 @@ export default function PhotoUploader({ productId, hasPhoto }: { productId: stri
         )}
       </div>
       {msg?.error && <p className="error">{msg.error}</p>}
-      {msg?.ok && <p className="text-xs text-rose-700 dark:text-rose-400">{msg.ok}</p>}
+      {msg?.ok && <p className="text-xs text-brand-700 dark:text-brand-400">{msg.ok}</p>}
     </div>
   );
 }

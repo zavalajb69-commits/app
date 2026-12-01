@@ -6,7 +6,7 @@ import ProductImage from "./ProductImage";
 import { OCCASIONS, PRODUCTS, type Occasion } from "@/lib/catalog";
 import { fmtMoney } from "@/lib/util";
 
-export default function Catalog({ photos }: { photos: Record<string, number> }) {
+export default function Catalog({ photos, base = "" }: { photos: Record<string, number>; base?: string }) {
   const [occasion, setOccasion] = useState<Occasion | null>(null);
   const items = occasion ? PRODUCTS.filter((p) => p.occasions.includes(occasion)) : PRODUCTS;
 
@@ -21,7 +21,7 @@ export default function Catalog({ photos }: { photos: Record<string, number> }) 
             onClick={() => setOccasion(o)}
             className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition ${
               occasion === o
-                ? "border-rose-600 bg-rose-600 text-white"
+                ? "border-brand-600 bg-brand-600 text-white"
                 : "border-stone-300 hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800"
             }`}
           >
@@ -33,17 +33,17 @@ export default function Catalog({ photos }: { photos: Record<string, number> }) 
         {items.map((p) => (
           <li key={p.id}>
             <Link
-              href={`/pedir?producto=${p.id}`}
-              className="group flex h-full flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm transition hover:border-rose-400 hover:shadow-md dark:border-stone-800 dark:bg-stone-900"
+              href={`${base}/pedir?producto=${p.id}`}
+              className="group flex h-full flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm transition hover:border-brand-400 hover:shadow-md dark:border-stone-800 dark:bg-stone-900"
             >
               <div className={`relative aspect-square overflow-hidden bg-gradient-to-br ${p.gradient}`}>
                 <ProductImage product={p} version={photos[p.id]} className="transition duration-300 group-hover:scale-105" />
-                {p.bestseller && <span className="pill absolute left-2 top-2 bg-white/90 text-rose-700 dark:bg-stone-900/90">Más pedido</span>}
+                {p.bestseller && <span className="pill absolute left-2 top-2 bg-white/90 text-brand-700 dark:bg-stone-900/90">Más pedido</span>}
               </div>
               <div className="flex flex-1 flex-col gap-1 p-3">
                 <h3 className="text-sm font-semibold leading-tight sm:text-base">{p.name}</h3>
                 <p className="line-clamp-2 text-xs muted">{p.description}</p>
-                <p className="mt-auto pt-2 font-bold text-rose-700 dark:text-rose-400">{fmtMoney(p.priceCents)}</p>
+                <p className="mt-auto pt-2 font-bold text-brand-700 dark:text-brand-400">{fmtMoney(p.priceCents)}</p>
               </div>
             </Link>
           </li>

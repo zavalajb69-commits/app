@@ -2,7 +2,10 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
 import "./globals.css";
+import EmbedBridge from "@/components/EmbedBridge";
 import { getUser } from "@/lib/auth";
+import { isEmbed } from "@/lib/embed";
+import { getBrandColor } from "@/lib/store";
 import { logout } from "./actions";
 import { APP_NAME } from "@/lib/util";
 
@@ -25,14 +28,29 @@ const navLink =
   "whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium hover:bg-stone-100 sm:px-3 dark:hover:bg-stone-800";
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const [embed, brand] = await Promise.all([isEmbed(), getBrandColor()]);
+  const brandStyle = { "--brand": brand } as React.CSSProperties;
+
+  // Dentro de la web de la florería: sin encabezado ni pie propios, fondo transparente y siempre en modo claro.
+  if (embed) {
+    return (
+      <html lang="es-MX" className="light" style={brandStyle}>
+        <body className={`${geistSans.variable} ${geistMono.variable} bg-transparent antialiased`}>
+          <main className="mx-auto max-w-5xl px-1 py-2">{children}</main>
+          <EmbedBridge />
+        </body>
+      </html>
+    );
+  }
+
   const user = await getUser();
   return (
-    <html lang="es-MX">
+    <html lang="es-MX" style={brandStyle}>
       <body className={`${geistSans.variable} ${geistMono.variable} min-h-dvh antialiased`}>
         <header className="no-print sticky top-0 z-10 border-b border-stone-200 bg-white/90 backdrop-blur dark:border-stone-800 dark:bg-stone-950/90">
           <nav aria-label="Principal" className="mx-auto flex max-w-5xl items-center gap-1 px-4 py-3 sm:gap-2">
             <Link href="/" aria-label={`${APP_NAME}, inicio`} className="mr-auto flex items-center gap-2 whitespace-nowrap text-lg font-bold">
-              <span aria-hidden className="grid size-8 place-items-center rounded-lg bg-rose-600 text-lg">
+              <span aria-hidden className="grid size-8 place-items-center rounded-lg bg-brand-600 text-lg">
                 🌸
               </span>
               <span className="hidden sm:inline">{APP_NAME}</span>

@@ -13,7 +13,7 @@ export default async function Page() {
   return (
     <div className="mx-auto max-w-md space-y-4">
       <div className="card space-y-5 py-10 text-center print:border-0 print:shadow-none">
-        <p className="text-sm font-semibold uppercase tracking-widest text-rose-600">{APP_NAME}</p>
+        <p className="text-sm font-semibold uppercase tracking-widest text-brand-600">{APP_NAME}</p>
         <h1 className="text-3xl font-extrabold">Flores a domicilio 24 horas</h1>
         <p className="text-lg muted">Escanea con la cámara de tu celular</p>
         <Image src={qr} alt="Código QR de la florería" width={300} height={300} unoptimized className="mx-auto" />

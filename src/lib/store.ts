@@ -112,3 +112,21 @@ export async function getPhotoVersions(): Promise<PhotoVersions> {
   );
   return Object.fromEntries(rows.map((r) => [r.product_id, Math.round(Number(r.v))]));
 }
+
+// Color principal de la marca de la florería (hex). Lo usa toda la app, incluido el modo incrustado.
+export const DEFAULT_BRAND = "#e11d48";
+
+export async function getBrandColor(): Promise<string> {
+  const db = await getDb();
+  const { rows } = await db.query<{ value: string }>("SELECT value FROM settings WHERE key = 'brand_color'");
+  const v = rows[0]?.value;
+  return v && /^#[0-9a-f]{6}$/i.test(v) ? v : DEFAULT_BRAND;
+}
+
+export async function saveBrandColor(hex: string) {
+  const db = await getDb();
+  await db.query(
+    "INSERT INTO settings (key, value) VALUES ('brand_color', $1) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
+    [hex.toLowerCase()],
+  );
+}

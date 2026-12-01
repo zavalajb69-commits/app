@@ -5,6 +5,7 @@ import ProductImage from "@/components/ProductImage";
 import CopyButton from "@/components/CopyButton";
 import StatusSteps from "@/components/StatusSteps";
 import { getProduct } from "@/lib/catalog";
+import { basePath } from "@/lib/embed";
 import { getOrigin, qrDataUrl } from "@/lib/qr";
 import { getOrder, getPhotoVersions } from "@/lib/store";
 import { fmtDateTime, fmtMoney, prettyCode, shortName, statusLabel } from "@/lib/util";
@@ -25,7 +26,7 @@ export default async function Page({
   if (!o) notFound();
 
   const product = getProduct(o.product_id);
-  const photos = await getPhotoVersions();
+  const [photos, base] = await Promise.all([getPhotoVersions(), basePath()]);
   const url = `${await getOrigin()}/pedido/${o.code}`;
   const qr = await qrDataUrl(url, 280);
   const share = `Mi pedido de flores ${prettyCode(o.code)} (${o.product_name}). Síguelo aquí: ${url}`;
@@ -33,9 +34,9 @@ export default async function Page({
   return (
     <div className="mx-auto max-w-xl space-y-4">
       {nuevo && (
-        <div className="rounded-2xl bg-rose-600 p-5 text-white">
+        <div className="rounded-2xl bg-brand-600 p-5 text-white">
           <p className="text-lg font-bold">¡Pedido confirmado! 🌸</p>
-          <p className="text-sm text-rose-50">Guarda este enlace o el QR para seguir tu entrega.</p>
+          <p className="text-sm text-brand-50">Guarda este enlace o el QR para seguir tu entrega.</p>
         </div>
       )}
 
@@ -93,7 +94,7 @@ export default async function Page({
       </div>
 
       <div className="no-print text-center">
-        <Link href="/#catalogo" className="btn-ghost">
+        <Link href={base ? `${base}#catalogo` : "/#catalogo"} className="btn-ghost">
           Pedir otro arreglo
         </Link>
       </div>

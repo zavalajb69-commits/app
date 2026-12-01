@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import BrandForm from "@/components/BrandForm";
+import CopyButton from "@/components/CopyButton";
 import PhotoUploader from "@/components/PhotoUploader";
 import ProductImage from "@/components/ProductImage";
 import SettingsForm from "@/components/SettingsForm";
@@ -7,7 +9,8 @@ import { PRODUCTS } from "@/lib/catalog";
 import { updateOrderStatus } from "../actions";
 import { requireUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
-import { getPhotoVersions, getSettings, listOrders } from "@/lib/store";
+import { getOrigin } from "@/lib/qr";
+import { getBrandColor, getPhotoVersions, getSettings, listOrders } from "@/lib/store";
 import { fmtDateTime, fmtMoney, prettyCode, STATUSES, statusLabel } from "@/lib/util";
 
 export const metadata = { title: "Pedidos" };
@@ -25,7 +28,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
   const { ver } = await searchParams;
   const filter = ver === "todos" ? "all" : "active";
   const db = await getDb();
-  const [settings, orders, stats, photos] = await Promise.all([
+  const [settings, orders, stats, photos, brand, origin] = await Promise.all([
     getSettings(),
     listOrders(filter),
     db.query<{ today: number; sales: number; active: number; late: number }>(
@@ -36,7 +39,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
        FROM orders`,
     ),
     getPhotoVersions(),
+    getBrandColor(),
+    getOrigin(),
   ]);
+  const snippet = `<div id="floreria"></div>
+<script src="${origin}/embed.js" async></script>`;
   const s = stats.rows[0];
 
   return (
@@ -142,7 +149,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
               <p className="text-sm font-medium leading-tight">
                 {p.name}
                 {photos[p.id] ? (
-                  <span className="block text-xs font-normal text-rose-700 dark:text-rose-400">Foto tuya</span>
+                  <span className="block text-xs font-normal text-brand-700 dark:text-brand-400">Foto tuya</span>
                 ) : p.photo ? (
                   <a href={p.photo.url} target="_blank" rel="noopener noreferrer" className="block text-xs font-normal underline muted">
                     Referencia: {p.photo.source} ({p.photo.license})
@@ -155,6 +162,27 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
             </li>
           ))}
         </ul>
+      </div>
+
+      <div className="card space-y-4">
+        <div>
+          <h2 className="text-lg font-bold">Ponerlo en tu página web</h2>
+          <p className="text-sm muted">
+            Copia este código y pégalo en tu página donde quieras que aparezcan el catálogo y los pedidos (en Wix: “Insertar código /
+            HTML”; en WordPress: bloque “HTML personalizado”; en Shopify o Squarespace: bloque de código). Se adapta solo al ancho y alto
+            de tu página, y no muestra encabezado ni logo propios.
+          </p>
+        </div>
+        <pre className="overflow-x-auto rounded-xl bg-stone-900 p-4 text-xs text-stone-100">
+          <code>{snippet}</code>
+        </pre>
+        <div className="flex flex-wrap gap-2">
+          <CopyButton text={snippet} label="Copiar código" />
+          <Link href="/embed" target="_blank" className="btn-ghost">
+            Ver cómo se ve
+          </Link>
+        </div>
+        <BrandForm color={brand} />
       </div>
 
       <div className="card space-y-4">
