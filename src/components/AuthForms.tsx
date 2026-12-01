@@ -27,8 +27,8 @@ export function LoginForm({ next }: { next: string }) {
       </button>
       <p className="text-center text-sm muted">
         ¿No tienes cuenta?{" "}
-        <Link className="font-semibold text-emerald-700 underline dark:text-emerald-400" href={`/registro?next=${encodeURIComponent(next)}`}>
-          Regístrate gratis
+        <Link className="font-semibold text-rose-700 underline dark:text-rose-400" href={`/registro?next=${encodeURIComponent(next)}`}>
+          Crear cuenta del personal
         </Link>
       </p>
     </form>
@@ -71,7 +71,7 @@ export function RegisterForm({ next }: { next: string }) {
       </button>
       <p className="text-center text-sm muted">
         ¿Ya tienes cuenta?{" "}
-        <Link className="font-semibold text-emerald-700 underline dark:text-emerald-400" href={`/entrar?next=${encodeURIComponent(next)}`}>
+        <Link className="font-semibold text-rose-700 underline dark:text-rose-400" href={`/entrar?next=${encodeURIComponent(next)}`}>
           Entra aquí
         </Link>
       </p>

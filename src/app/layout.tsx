@@ -10,16 +10,19 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: { default: `${APP_NAME} · Envía dinero a México`, template: `%s · ${APP_NAME}` },
-  description: "Envía dólares a México con depósito bancario o retiro en efectivo. Más pesos, menos comisiones.",
+  title: { default: `${APP_NAME} · Florería 24 horas`, template: `%s · ${APP_NAME}` },
+  description: "Florería abierta 24 horas. Pide flores de último momento y llegan hoy mismo, incluso de noche.",
   appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#047857",
+  themeColor: "#e11d48",
   width: "device-width",
   initialScale: 1,
 };
+
+const navLink =
+  "whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium hover:bg-stone-100 sm:px-3 dark:hover:bg-stone-800";
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const user = await getUser();
@@ -29,39 +32,37 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <header className="no-print sticky top-0 z-10 border-b border-stone-200 bg-white/90 backdrop-blur dark:border-stone-800 dark:bg-stone-950/90">
           <nav aria-label="Principal" className="mx-auto flex max-w-5xl items-center gap-1 px-4 py-3 sm:gap-2">
             <Link href="/" aria-label={`${APP_NAME}, inicio`} className="mr-auto flex items-center gap-2 whitespace-nowrap text-lg font-bold">
-              <span aria-hidden className="grid size-8 place-items-center rounded-lg bg-emerald-700 text-white">
-                $
+              <span aria-hidden className="grid size-8 place-items-center rounded-lg bg-rose-600 text-lg">
+                🌸
               </span>
               <span className="hidden sm:inline">{APP_NAME}</span>
             </Link>
-            {user ? (
-              <>
-                <Link href="/envios" className="whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium hover:bg-stone-100 sm:px-3 dark:hover:bg-stone-800">
-                  Mis envíos
-                </Link>
-                {user.is_admin && (
-                  <Link href="/admin" className="whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium hover:bg-stone-100 sm:px-3 dark:hover:bg-stone-800">
-                    Admin
-                  </Link>
-                )}
-                <form action={logout}>
-                  <button className="whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium hover:bg-stone-100 sm:px-3 dark:hover:bg-stone-800">Salir</button>
-                </form>
-              </>
-            ) : (
-              <Link href="/entrar" className="whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium hover:bg-stone-100 sm:px-3 dark:hover:bg-stone-800">
-                Entrar
+            <Link href="/rastrear" className={navLink}>
+              Rastrear
+            </Link>
+            {user?.is_admin && (
+              <Link href="/admin" className={navLink}>
+                Pedidos
               </Link>
             )}
-            <Link href="/enviar" className="btn min-h-10 px-4 text-sm">
-              Enviar
+            {user && (
+              <form action={logout}>
+                <button className={navLink}>Salir</button>
+              </form>
+            )}
+            <Link href="/#catalogo" className="btn min-h-10 whitespace-nowrap px-4 text-sm">
+              Pedir<span className="hidden sm:inline"> flores</span>
             </Link>
           </nav>
         </header>
         <main className="mx-auto max-w-5xl px-4 py-6 sm:py-10">{children}</main>
-        <footer className="no-print mx-auto max-w-5xl px-4 pb-10 text-xs muted">
-          Prototipo de demostración: no se mueve dinero real. Las tarifas de otras empresas son estimaciones de
-          referencia.
+        <footer className="no-print mx-auto max-w-5xl space-y-1 px-4 pb-10 text-xs muted">
+          <p>Abierto las 24 horas, los 365 días. Prototipo de demostración: los pagos son simulados.</p>
+          <p>
+            <Link href="/entrar" className="underline">
+              Acceso para la florería
+            </Link>
+          </p>
         </footer>
       </body>
     </html>

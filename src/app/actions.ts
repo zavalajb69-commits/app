@@ -6,23 +6,23 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
 import { createSession, destroySession, getUser } from "@/lib/auth";
-import { getMidRate, getSettings, quote, saveSettings as persistSettings, type Method } from "@/lib/pricing";
-import { bankFromClabe, CASH_NETWORKS, isValidClabe } from "@/lib/util";
-import { newPayoutRef, newTransferCode } from "@/lib/codes";
+import { getProduct } from "@/lib/catalog";
+import { newOrderCode } from "@/lib/codes";
+import { deliverySlots, getSettings, saveSettings as persistSettings, SLOT_MS } from "@/lib/store";
+import { fmtTime, onlyDigits, STATUSES } from "@/lib/util";
 
 export type FormState = { error?: string; ok?: string } | undefined;
 
-const safeNext = (n: unknown) => (typeof n === "string" && n.startsWith("/") && !n.startsWith("//") ? n : "/enviar");
-const digits = (s: string) => s.replace(/\D/g, "");
+const safeNext = (n: unknown) => (typeof n === "string" && n.startsWith("/") && !n.startsWith("//") ? n : "/admin");
 
-// ---------- Cuentas ----------
+// ---------- Cuentas del personal de la florería ----------
 
 const registerSchema = z.object({
   name: z.string().trim().min(2, "Escribe tu nombre completo"),
   email: z.email("Correo no válido").transform((e) => e.toLowerCase().trim()),
   phone: z
     .string()
-    .transform(digits)
+    .transform(onlyDigits)
     .refine((p) => p.length === 0 || p.length === 10, "El teléfono debe tener 10 dígitos"),
   password: z.string().min(8, "La contraseña debe tener al menos 8 caracteres"),
 });
@@ -56,7 +56,7 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
   const db = await getDb();
   const { rows } = await db.query<{ id: number; password_hash: string }>(
     "SELECT id, password_hash FROM users WHERE email = $1 OR phone = $2 LIMIT 1",
-    [id, digits(id) || "-"],
+    [id, onlyDigits(id) || "-"],
   );
   const user = rows[0];
   if (!user || !(await bcrypt.compare(password, user.password_hash))) {
@@ -71,87 +71,101 @@ export async function logout() {
   redirect("/");
 }
 
-// ---------- Envíos ----------
+// ---------- Pedidos (los clientes compran sin crear cuenta) ----------
 
-export async function createTransfer(_: FormState, fd: FormData): Promise<FormState> {
-  const user = await getUser();
-  if (!user) redirect("/entrar?next=/enviar");
+const orderSchema = z.object({
+  productId: z.string(),
+  when: z.string(), // "express" o el ISO de una ventana de entrega
+  recipientName: z.string().trim().min(3, "Escribe el nombre de quien recibe"),
+  recipientPhone: z.string().transform(onlyDigits).refine((p) => p.length === 10, "El teléfono de quien recibe debe tener 10 dígitos"),
+  address: z.string().trim().min(5, "Escribe la calle y el número"),
+  colonia: z.string().trim().min(2, "Escribe la colonia"),
+  zip: z.string().transform(onlyDigits).refine((z) => z.length === 5, "El código postal debe tener 5 dígitos"),
+  addressNotes: z.string().trim().max(300).optional(),
+  cardMessage: z.string().trim().max(300, "El mensaje de la tarjeta es muy largo (máx. 300)").optional(),
+  senderName: z.string().trim().min(2, "Escribe tu nombre"),
+  senderPhone: z.string().transform(onlyDigits).refine((p) => p.length === 10, "Tu teléfono debe tener 10 dígitos"),
+  anonymous: z.string().optional(),
+});
 
+export async function createOrder(_: FormState, fd: FormData): Promise<FormState> {
+  const p = orderSchema.safeParse(Object.fromEntries(fd));
+  if (!p.success) return { error: p.error.issues[0].message };
+  const d = p.data;
+  const product = getProduct(d.productId);
+  if (!product) return { error: "Ese arreglo ya no está disponible" };
+
+  // Todo se recalcula en el servidor: precio, costo de envío y hora de entrega.
   const settings = await getSettings();
-  const amount = Number(fd.get("amount"));
-  const method = fd.get("method") as Method;
-  if (method !== "bank" && method !== "cash") return { error: "Elige cómo se recibe el dinero" };
-  if (!Number.isFinite(amount) || amount < settings.minSend || amount > settings.maxSend) {
-    return { error: `El monto debe estar entre ${settings.minSend} y ${settings.maxSend} USD` };
+  const now = new Date();
+  let express = false;
+  let deliverBy: Date;
+  let windowLabel: string;
+  if (d.when === "express") {
+    express = true;
+    deliverBy = new Date(now.getTime() + settings.expressMinutes * 60_000);
+    windowLabel = `Exprés · antes de las ${fmtTime(deliverBy)}`;
+  } else {
+    const slot = deliverySlots(now).find((s) => s.iso === d.when);
+    if (!slot) return { error: "Ese horario ya no está disponible. Elige otro." };
+    deliverBy = new Date(new Date(slot.iso).getTime() + SLOT_MS);
+    windowLabel = slot.label;
   }
-  const sendUsd = Math.round(amount * 100) / 100;
+  const fee = express ? settings.expressFeeCents : settings.deliveryFeeCents;
 
   const db = await getDb();
-  let recipientId = Number(fd.get("recipientId")) || 0;
-
-  if (recipientId) {
-    const { rows } = await db.query<{ method: string }>(
-      "SELECT method FROM recipients WHERE id = $1 AND user_id = $2",
-      [recipientId, user.id],
-    );
-    if (!rows[0]) return { error: "Destinatario no encontrado" };
-    if (rows[0].method !== method) return { error: "Ese destinatario usa otro método de recepción" };
-  } else {
-    const name = String(fd.get("rName") ?? "").trim();
-    const phone = digits(String(fd.get("rPhone") ?? ""));
-    if (name.length < 3) return { error: "Escribe el nombre completo de quien recibe" };
-    if (phone.length !== 10) return { error: "El teléfono de quien recibe debe tener 10 dígitos" };
-    let clabe: string | null = null;
-    let bank: string | null = null;
-    let network: string | null = null;
-    const state = String(fd.get("rState") ?? "").trim() || null;
-    if (method === "bank") {
-      clabe = digits(String(fd.get("rClabe") ?? ""));
-      if (!isValidClabe(clabe)) return { error: "La CLABE no es válida. Revisa los 18 dígitos." };
-      bank = bankFromClabe(clabe);
-    } else {
-      network = String(fd.get("rNetwork") ?? "");
-      if (!CASH_NETWORKS.includes(network)) return { error: "Elige dónde se va a retirar el efectivo" };
-    }
-    const { rows } = await db.query<{ id: number }>(
-      `INSERT INTO recipients (user_id, name, phone, method, clabe, bank, cash_network, state)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
-      [user.id, name, phone, method, clabe, bank, network, state],
-    );
-    recipientId = rows[0].id;
-  }
-
-  // La cotización se recalcula en el servidor: nunca se confía en lo que manda el navegador.
-  const mid = await getMidRate();
-  const q = quote(sendUsd, method, settings, mid.rate);
-  const code = newTransferCode();
+  const code = newOrderCode();
   await db.query(
-    `INSERT INTO transfers (code, user_id, recipient_id, method, send_cents, fee_cents, rate, receive_centavos, payout_ref)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+    `INSERT INTO orders (code, product_id, product_name, price_cents, delivery_fee_cents, total_cents, express, deliver_by,
+       window_label, recipient_name, recipient_phone, address, colonia, zip, address_notes, card_message,
+       sender_name, sender_phone, anonymous)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)`,
     [
       code,
-      user.id,
-      recipientId,
-      method,
-      Math.round(q.sendUsd * 100),
-      Math.round(q.feeUsd * 100),
-      q.rate,
-      Math.round(q.receiveMxn * 100),
-      method === "cash" ? newPayoutRef() : null,
+      product.id,
+      product.name,
+      product.priceCents,
+      fee,
+      product.priceCents + fee,
+      express,
+      deliverBy,
+      windowLabel,
+      d.recipientName,
+      d.recipientPhone,
+      d.address,
+      d.colonia,
+      d.zip,
+      d.addressNotes || null,
+      d.cardMessage || null,
+      d.senderName,
+      d.senderPhone,
+      d.anonymous === "on",
     ],
   );
-  revalidatePath("/envios");
-  redirect(`/envios/${code}?nuevo=1`);
+  revalidatePath("/admin");
+  redirect(`/pedido/${code}?nuevo=1`);
 }
 
-// ---------- Administración ----------
+const STATUS_KEYS = [...STATUSES.map((s) => s.key), "cancelled"] as string[];
+
+export async function updateOrderStatus(fd: FormData) {
+  const user = await getUser();
+  if (!user?.is_admin) return;
+  const code = String(fd.get("code") ?? "");
+  const status = String(fd.get("status") ?? "");
+  if (!STATUS_KEYS.includes(status)) return;
+  const db = await getDb();
+  await db.query("UPDATE orders SET status = $1, updated_at = now() WHERE code = $2", [status, code]);
+  revalidatePath("/admin");
+  revalidatePath(`/pedido/${code}`);
+}
+
+// ---------- Ajustes ----------
 
 const settingsSchema = z.object({
-  feeBank: z.coerce.number().min(0).max(100),
-  feeCash: z.coerce.number().min(0).max(100),
-  marginPct: z.coerce.number().min(0).max(10),
-  minSend: z.coerce.number().min(1),
-  maxSend: z.coerce.number().min(1).max(100000),
+  deliveryFee: z.coerce.number().min(0).max(5000),
+  expressFee: z.coerce.number().min(0).max(5000),
+  expressMinutes: z.coerce.number().int().min(30).max(360),
 });
 
 export async function saveSettings(_: FormState, fd: FormData): Promise<FormState> {
@@ -159,14 +173,18 @@ export async function saveSettings(_: FormState, fd: FormData): Promise<FormStat
   if (!user?.is_admin) return { error: "Solo administradores" };
   const p = settingsSchema.safeParse(Object.fromEntries(fd));
   if (!p.success) return { error: "Revisa los valores: " + p.error.issues[0].path.join(".") };
-  if (p.data.minSend >= p.data.maxSend) return { error: "El mínimo debe ser menor que el máximo" };
   await persistSettings({
-    feeBankCents: Math.round(p.data.feeBank * 100),
-    feeCashCents: Math.round(p.data.feeCash * 100),
-    marginPct: p.data.marginPct,
-    minSend: p.data.minSend,
-    maxSend: p.data.maxSend,
+    deliveryFeeCents: Math.round(p.data.deliveryFee * 100),
+    expressFeeCents: Math.round(p.data.expressFee * 100),
+    expressMinutes: p.data.expressMinutes,
   });
   revalidatePath("/", "layout");
   return { ok: "Ajustes guardados" };
+}
+
+// ---------- Rastrear ----------
+
+export async function trackOrder(fd: FormData) {
+  const code = String(fd.get("code") ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (code) redirect(`/pedido/${code}`);
 }

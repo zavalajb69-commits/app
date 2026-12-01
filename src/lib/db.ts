@@ -1,4 +1,4 @@
-// Capa de base de datos: PostgreSQL real si hay DATABASE_URL (Render),
+// Capa de base de datos de la florería: PostgreSQL real si hay DATABASE_URL (Render),
 // o PGlite (Postgres embebido, archivo en ./data) para desarrollo local sin Docker.
 
 type Row = Record<string, unknown>;
@@ -18,32 +18,35 @@ CREATE TABLE IF NOT EXISTS users (
   is_admin BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-CREATE TABLE IF NOT EXISTS recipients (
-  id SERIAL PRIMARY KEY,
-  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  name TEXT NOT NULL,
-  phone TEXT,
-  method TEXT NOT NULL,
-  clabe TEXT,
-  bank TEXT,
-  cash_network TEXT,
-  state TEXT,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-CREATE TABLE IF NOT EXISTS transfers (
+-- Tablas del prototipo anterior (envíos de dinero), ya no se usan.
+DROP TABLE IF EXISTS transfers;
+DROP TABLE IF EXISTS recipients;
+CREATE TABLE IF NOT EXISTS orders (
   id SERIAL PRIMARY KEY,
   code TEXT UNIQUE NOT NULL,
-  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  recipient_id INT NOT NULL REFERENCES recipients(id) ON DELETE CASCADE,
-  method TEXT NOT NULL,
-  send_cents INT NOT NULL,
-  fee_cents INT NOT NULL,
-  rate DOUBLE PRECISION NOT NULL,
-  receive_centavos INT NOT NULL,
-  payout_ref TEXT,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  product_id TEXT NOT NULL,
+  product_name TEXT NOT NULL,
+  price_cents INT NOT NULL,
+  delivery_fee_cents INT NOT NULL,
+  total_cents INT NOT NULL,
+  express BOOLEAN NOT NULL,
+  deliver_by TIMESTAMPTZ NOT NULL,
+  window_label TEXT NOT NULL,
+  recipient_name TEXT NOT NULL,
+  recipient_phone TEXT NOT NULL,
+  address TEXT NOT NULL,
+  colonia TEXT NOT NULL,
+  zip TEXT NOT NULL,
+  address_notes TEXT,
+  card_message TEXT,
+  sender_name TEXT NOT NULL,
+  sender_phone TEXT NOT NULL,
+  anonymous BOOLEAN NOT NULL DEFAULT FALSE,
+  status TEXT NOT NULL DEFAULT 'received',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-CREATE INDEX IF NOT EXISTS transfers_user_idx ON transfers(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS orders_deliver_idx ON orders(status, deliver_by);
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
