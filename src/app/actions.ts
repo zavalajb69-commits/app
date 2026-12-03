@@ -9,7 +9,7 @@ import { createSession, destroySession, getUser } from "@/lib/auth";
 import { getProduct } from "@/lib/catalog";
 import { newOrderCode } from "@/lib/codes";
 import { deliverySlots, getSettings, saveBrandColor, saveSettings as persistSettings, SLOT_MS } from "@/lib/store";
-import { fmtTime, onlyDigits, STATUSES } from "@/lib/util";
+import { CURRENCY, fmtTime, onlyDigits, STATUSES } from "@/lib/util";
 
 export type FormState = { error?: string; ok?: string } | undefined;
 
@@ -118,8 +118,8 @@ export async function createOrder(_: FormState, fd: FormData): Promise<FormState
   await db.query(
     `INSERT INTO orders (code, product_id, product_name, price_cents, delivery_fee_cents, total_cents, express, deliver_by,
        window_label, recipient_name, recipient_phone, address, colonia, zip, address_notes, card_message,
-       sender_name, sender_phone, anonymous)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)`,
+       sender_name, sender_phone, anonymous, currency)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)`,
     [
       code,
       product.id,
@@ -140,6 +140,7 @@ export async function createOrder(_: FormState, fd: FormData): Promise<FormState
       d.senderName,
       d.senderPhone,
       d.anonymous === "on",
+      CURRENCY,
     ],
   );
   revalidatePath("/admin");
@@ -164,8 +165,8 @@ export async function updateOrderStatus(fd: FormData) {
 // ---------- Ajustes ----------
 
 const settingsSchema = z.object({
-  deliveryFee: z.coerce.number().min(0).max(5000),
-  expressFee: z.coerce.number().min(0).max(5000),
+  deliveryFee: z.coerce.number().min(0).max(500),
+  expressFee: z.coerce.number().min(0).max(500),
   expressMinutes: z.coerce.number().int().min(30).max(360),
 });
 

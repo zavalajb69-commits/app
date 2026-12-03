@@ -3,16 +3,16 @@ import { getDb } from "./db";
 import { TIME_ZONE } from "./util";
 
 export type Settings = {
-  deliveryFeeCents: number; // entrega programada
-  expressFeeCents: number; // entrega exprés (lo antes posible)
+  deliveryFeeCents: number; // entrega programada, centavos de USD
+  expressFeeCents: number; // entrega exprés (lo antes posible), centavos de USD
   expressMinutes: number; // tiempo prometido de la entrega exprés
 };
 
-export const DEFAULT_SETTINGS: Settings = { deliveryFeeCents: 9900, expressFeeCents: 19900, expressMinutes: 90 };
+export const DEFAULT_SETTINGS: Settings = { deliveryFeeCents: 499, expressFeeCents: 999, expressMinutes: 90 };
 
 const KEYS: Record<keyof Settings, string> = {
-  deliveryFeeCents: "delivery_fee_cents",
-  expressFeeCents: "express_fee_cents",
+  deliveryFeeCents: "delivery_fee_usd_cents",
+  expressFeeCents: "express_fee_usd_cents",
   expressMinutes: "express_minutes",
 };
 
@@ -84,6 +84,7 @@ export type OrderRow = {
   sender_phone: string;
   anonymous: boolean;
   status: string;
+  currency: string;
   created_at: Date;
   updated_at: Date;
 };

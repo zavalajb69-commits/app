@@ -3,8 +3,13 @@
 export const APP_NAME = "Flores Último Minuto";
 export const TIME_ZONE = "America/Mexico_City";
 
-export const fmtMoney = (cents: number) =>
-  new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(cents / 100);
+export type Currency = "USD" | "MXN";
+export const CURRENCY: Currency = "USD";
+
+// "$45.99 USD". Se escribe la moneda porque en México "$" sin más se lee como pesos.
+// Los pedidos hechos antes del cambio a dólares guardan "MXN" y se siguen mostrando en pesos.
+export const fmtMoney = (cents: number, currency: string = CURRENCY) =>
+  "$" + new Intl.NumberFormat("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(cents / 100) + " " + currency;
 
 export const prettyCode = (c: string) => `${c.slice(0, 4)}-${c.slice(4)}`;
 

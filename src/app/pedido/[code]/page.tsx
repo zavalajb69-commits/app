@@ -66,8 +66,8 @@ export default async function Page({
             ["Dónde", `${o.colonia}, C.P. ${o.zip}`],
             ["Entrega a más tardar", fmtDateTime(o.deliver_by)],
             ["Tarjeta", o.card_message ? `“${o.card_message}”${o.anonymous ? " (anónimo)" : ""}` : "Sin mensaje"],
-            ["Arreglo", fmtMoney(o.price_cents)],
-            [o.express ? "Entrega exprés" : "Entrega programada", fmtMoney(o.delivery_fee_cents)],
+            ["Arreglo", fmtMoney(o.price_cents, o.currency)],
+            [o.express ? "Entrega exprés" : "Entrega programada", fmtMoney(o.delivery_fee_cents, o.currency)],
           ].map(([k, v]) => (
             <div key={k} className="flex justify-between gap-4 py-2">
               <dt className="shrink-0 muted">{k}</dt>
@@ -76,7 +76,7 @@ export default async function Page({
           ))}
           <div className="flex justify-between gap-4 py-3 text-base">
             <dt className="font-semibold">Total (pago simulado)</dt>
-            <dd className="font-bold">{fmtMoney(o.total_cents)}</dd>
+            <dd className="font-bold">{fmtMoney(o.total_cents, o.currency)}</dd>
           </div>
         </dl>
         <p className="text-xs muted">Última actualización: {fmtDateTime(o.updated_at)} · Recarga la página para ver cambios</p>

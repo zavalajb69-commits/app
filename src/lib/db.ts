@@ -46,6 +46,8 @@ CREATE TABLE IF NOT EXISTS orders (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+-- Moneda de cada pedido: los anteriores al cambio a dólares quedan en MXN.
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'MXN';
 CREATE INDEX IF NOT EXISTS orders_deliver_idx ON orders(status, deliver_by);
 -- Fotos reales de los arreglos, subidas desde el panel (Render gratis no tiene disco persistente).
 CREATE TABLE IF NOT EXISTS product_photos (

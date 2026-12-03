@@ -33,7 +33,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
     listOrders(filter),
     db.query<{ today: number; sales: number; active: number; late: number }>(
       `SELECT count(*) FILTER (WHERE created_at > now() - interval '24 hours')::int AS today,
-              coalesce(sum(total_cents) FILTER (WHERE created_at > now() - interval '24 hours' AND status <> 'cancelled'), 0)::int AS sales,
+              coalesce(sum(total_cents) FILTER (WHERE created_at > now() - interval '24 hours' AND status <> 'cancelled' AND currency = 'USD'), 0)::int AS sales,
               count(*) FILTER (WHERE status NOT IN ('delivered', 'cancelled'))::int AS active,
               count(*) FILTER (WHERE status NOT IN ('delivered', 'cancelled') AND deliver_by < now())::int AS late
        FROM orders`,
@@ -108,7 +108,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
                   </p>
                 )}
                 <p className="text-xs muted">
-                  Pide: {o.sender_name} · {o.sender_phone} · {fmtMoney(o.total_cents)}
+                  Pide: {o.sender_name} · {o.sender_phone} · {fmtMoney(o.total_cents, o.currency)}
                 </p>
                 {!["delivered", "cancelled"].includes(o.status) && (
                   <div className="flex gap-2">

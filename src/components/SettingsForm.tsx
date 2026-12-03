@@ -8,8 +8,8 @@ type Props = { deliveryFeeCents: number; expressFeeCents: number; expressMinutes
 export default function SettingsForm({ deliveryFeeCents, expressFeeCents, expressMinutes }: Props) {
   const [state, action, pending] = useActionState(saveSettings, undefined);
   const fields: [string, string, number, string][] = [
-    ["deliveryFee", "Envío programado (MXN)", deliveryFeeCents / 100, "1"],
-    ["expressFee", "Envío exprés (MXN)", expressFeeCents / 100, "1"],
+    ["deliveryFee", "Envío programado (USD)", deliveryFeeCents / 100, "0.01"],
+    ["expressFee", "Envío exprés (USD)", expressFeeCents / 100, "0.01"],
     ["expressMinutes", "Tiempo exprés prometido (min)", expressMinutes, "5"],
   ];
   return (
